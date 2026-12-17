@@ -6,7 +6,9 @@ Tap a key to do its usual Mac action, like F12 for volume up. Hold **fn** and ta
 
 ![FKeyBar on the Touch Bar](docs/touchbar.png)
 
-Hold **fn** and the keys turn blue and show F1–F12 in large type.
+Hold **fn** and the keys turn blue and show F1–F12 in large type:
+
+![FKeyBar with fn held](docs/touchbar-fn.png)
 
 | Key | Tap | Hold fn + tap |
 |---|---|---|
