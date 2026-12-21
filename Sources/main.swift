@@ -147,8 +147,24 @@ final class FKeyBarController: NSObject, NSTouchBarDelegate {
             if fnMode {
                 b.image = nil
                 b.imagePosition = .noImage
-                b.title = key.label
                 b.bezelColor = NSColor.systemBlue.withAlphaComponent(0.55)
+                if proPresenterMode, let action = proPresenterActions[key.label] {
+                    // fn held in ProPresenter: the action itself, big and white, on two lines.
+                    let para = NSMutableParagraphStyle()
+                    para.alignment = .center
+                    para.lineBreakMode = .byClipping
+                    para.minimumLineHeight = 12
+                    para.maximumLineHeight = 12
+                    let longest = action.split(separator: "\n").map(\.count).max() ?? 0
+                    b.attributedTitle = NSAttributedString(string: action, attributes: [
+                        .font: NSFont.systemFont(ofSize: longest > 7 ? 10 : 12, weight: .semibold),
+                        .foregroundColor: NSColor.white,
+                        .paragraphStyle: para,
+                        .baselineOffset: 6,
+                    ])
+                } else {
+                    b.title = key.label
+                }
             } else {
                 b.image = NSImage(systemSymbolName: key.symbol, accessibilityDescription: key.label)
                 if proPresenterMode, let action = proPresenterActions[key.label] {
@@ -279,6 +295,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         toggle.target = self
         menu.addItem(toggle)
 
+        if fnHoldShowsSystemFKeys() {
+            let fix = NSMenuItem(title: "⚠︎ Holding fn shows macOS's F-keys — Fix in Keyboard Settings…",
+                                 action: #selector(openKeyboardSettings), keyEquivalent: "")
+            fix.target = self
+            menu.addItem(fix)
+        }
+
         if !AXIsProcessTrusted() {
             let ax = NSMenuItem(title: "⚠︎ Grant Accessibility Permission…", action: #selector(openAccessibility), keyEquivalent: "")
             ax.target = self
@@ -296,6 +319,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(info)
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit FKeyBar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+    }
+
+    /// macOS's "Press and hold fn key to" Touch Bar setting. Unless it's "Show App Controls",
+    /// macOS draws its own F-keys over FKeyBar while fn is held. A missing key means the
+    /// default, which is "Show F1, F2, etc. Keys".
+    func fnHoldShowsSystemFKeys() -> Bool {
+        let modes = UserDefaults(suiteName: "com.apple.touchbar.agent")?.dictionary(forKey: "PresentationModeFnModes")
+        return (modes?["appWithControlStrip"] as? String) != "app"
+    }
+
+    @objc func openKeyboardSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!)
     }
 
     @objc func toggleBar() { bar.isShown ? bar.hide() : bar.show() }

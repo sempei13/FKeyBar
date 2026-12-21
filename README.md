@@ -39,6 +39,10 @@ When **ProPresenter** is the front app, the small gray labels change to what eac
 | F7 | Clear Announcements |
 | F8–F12 | not assigned in ProPresenter, so they keep their F-numbers |
 
+Hold **fn** in ProPresenter and the blue keys show the actions in large white type, so you can see what you're about to trigger.
+
+![FKeyBar with fn held while ProPresenter is in front](docs/touchbar-propresenter-fn.png)
+
 These labels come from ProPresenter 22's **ProPresenter → Key Mappings…** window. If you've changed your own key mappings, edit `proPresenterActions` in `Sources/main.swift` to match, then rebuild.
 
 ## Download
@@ -58,7 +62,8 @@ Needs macOS 13 Ventura or later on a MacBook Pro with a Touch Bar.
    xattr -dr com.apple.quarantine /Applications/FKeyBar.app
    ```
 3. When macOS asks, give it **Accessibility** permission: System Settings → Privacy & Security → Accessibility → turn on FKeyBar. FKeyBar needs this to press keys for you.
-4. A small **Fn** item appears in the menu bar. That's FKeyBar. It has no Dock icon.
+4. **Change one macOS setting:** System Settings → Keyboard → **Touch Bar Settings…** → set **"Press and hold fn key to"** to **Show App Controls**. With the default ("Show F1, F2, etc. Keys"), macOS draws its own plain F-keys over FKeyBar while fn is held. If this setting isn't changed, the Fn menu shows a warning with a shortcut to fix it.
+5. A small **Fn** item appears in the menu bar. That's FKeyBar. It has no Dock icon.
 
 ### The Fn menu
 
@@ -70,6 +75,7 @@ Needs macOS 13 Ventura or later on a MacBook Pro with a Touch Bar.
 
 - **Quick test:** hold fn and tap F11. macOS's built-in Show Desktop shortcut should move every window out of the way.
 - **Quick-pressing fn opens emoji or dictation:** that's a macOS setting. Change it in System Settings → Keyboard → "Press 🌐 key to". Holding fn while you tap a key works either way.
+- **Holding fn shows FKeyBar's labels for a moment, then plain gray F1–F12:** that's macOS's own F-key view drawing over FKeyBar. Set System Settings → Keyboard → Touch Bar Settings → "Press and hold fn key to" to **Show App Controls**.
 - **Keys don't do anything:** FKeyBar doesn't have Accessibility permission. If you replaced the app with a new build, macOS treats it as a different app. Reset it and let it ask again:
   ```bash
   tccutil reset Accessibility com.trinitydigitalmedia.FKeyBar
