@@ -22,6 +22,25 @@ Hold **fn** and the keys turn blue and show F1–F12 in large type:
 
 Hold down a volume, brightness or backlight key and it keeps repeating, like the physical keys.
 
+### ProPresenter labels
+
+When **ProPresenter** is the front app, the small gray labels change to what each F-key does in ProPresenter, so you can see which key clears what. The icons and the tap actions stay the same. Hold **fn** and tap to trigger the ProPresenter command.
+
+![FKeyBar while ProPresenter is in front](docs/touchbar-propresenter.png)
+
+| Key | ProPresenter (fn + tap) |
+|---|---|
+| F1 | Clear All |
+| F2 | Clear Slide |
+| F3 | Clear Media |
+| F4 | Clear Props |
+| F5 | Clear Audio |
+| F6 | Clear Messages |
+| F7 | Clear Announcements |
+| F8–F12 | not assigned in ProPresenter, so they keep their F-numbers |
+
+These labels come from ProPresenter 22's **ProPresenter → Key Mappings…** window. If you've changed your own key mappings, edit `proPresenterActions` in `Sources/main.swift` to match, then rebuild.
+
 ## Download
 
 Go to **[Releases](../../releases/latest)**:

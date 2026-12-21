@@ -72,6 +72,19 @@ let keys: [FKey] = [
     FKey(label: "F12", symbol: "speaker.wave.3.fill", keyCode: 111, repeats: true)  { postAuxKey(.soundUp) },
 ]
 
+/// ProPresenter's F-key actions, as read from ProPresenter 22.0.1 → Key Mappings.
+/// F8–F12 are unassigned there, so they keep their plain F-number labels.
+let proPresenterBundlePrefix = "com.renewedvision.propresenter"
+let proPresenterActions: [String: String] = [
+    "F1": "Clear\nAll",
+    "F2": "Clear\nSlide",
+    "F3": "Clear\nMedia",
+    "F4": "Clear\nProps",
+    "F5": "Clear\nAudio",
+    "F6": "Clear\nMessages",
+    "F7": "Clear\nAnnounce.",
+]
+
 // MARK: - Touch Bar
 
 final class FKeyBarController: NSObject, NSTouchBarDelegate {
@@ -79,6 +92,8 @@ final class FKeyBarController: NSObject, NSTouchBarDelegate {
     static let trayID = NSTouchBarItem.Identifier("com.trinitydigitalmedia.FKeyBar.tray")
 
     private(set) var fnMode = false
+    /// True while ProPresenter is the frontmost app; gray labels then show its F-key actions.
+    private(set) var proPresenterMode = false
     private var buttons: [NSButton] = []
     private var lastFireTime: [Int: TimeInterval] = [:]
     let touchBar = NSTouchBar()
@@ -114,6 +129,12 @@ final class FKeyBarController: NSObject, NSTouchBarDelegate {
         return item
     }
 
+    func setProPresenterMode(_ on: Bool) {
+        guard on != proPresenterMode else { return }
+        proPresenterMode = on
+        refreshLabels()
+    }
+
     func setFnMode(_ on: Bool) {
         guard on != fnMode else { return }
         fnMode = on
@@ -130,10 +151,26 @@ final class FKeyBarController: NSObject, NSTouchBarDelegate {
                 b.bezelColor = NSColor.systemBlue.withAlphaComponent(0.55)
             } else {
                 b.image = NSImage(systemSymbolName: key.symbol, accessibilityDescription: key.label)
-                b.attributedTitle = NSAttributedString(string: " " + key.label, attributes: [
-                    .font: NSFont.systemFont(ofSize: 10, weight: .medium),
-                    .foregroundColor: NSColor.secondaryLabelColor,
-                ])
+                if proPresenterMode, let action = proPresenterActions[key.label] {
+                    // Two small gray lines, e.g. "Clear" / "All", next to the icon.
+                    let para = NSMutableParagraphStyle()
+                    para.alignment = .left
+                    para.lineBreakMode = .byClipping
+                    para.minimumLineHeight = 9
+                    para.maximumLineHeight = 9
+                    b.attributedTitle = NSAttributedString(string: action, attributes: [
+                        // Long words ("Messages", "Announce.") get a touch smaller so they fit the key.
+                        .font: NSFont.systemFont(ofSize: action.split(separator: "\n").contains { $0.count > 7 } ? 7.5 : 8.5, weight: .medium),
+                        .baselineOffset: 4.5,
+                        .foregroundColor: NSColor.secondaryLabelColor,
+                        .paragraphStyle: para,
+                    ])
+                } else {
+                    b.attributedTitle = NSAttributedString(string: " " + key.label, attributes: [
+                        .font: NSFont.systemFont(ofSize: 10, weight: .medium),
+                        .foregroundColor: NSColor.secondaryLabelColor,
+                    ])
+                }
                 b.imagePosition = .imageLeading
                 b.bezelColor = nil
             }
@@ -214,14 +251,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         RunLoop.main.add(pollTimer!, forMode: .common)
 
-        // The system drops our bar after sleep / display changes; put it back.
+        // Show ProPresenter's F-key actions whenever it's the front app.
         let ws = NSWorkspace.shared.notificationCenter
+        updateFrontApp(NSWorkspace.shared.frontmostApplication)
+        ws.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            self?.updateFrontApp(note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)
+        }
+
+        // The system drops our bar after sleep / display changes; put it back.
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
             ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 guard let self, self.bar.isShown else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.bar.show() }
             }
         }
+    }
+
+    func updateFrontApp(_ app: NSRunningApplication?) {
+        let id = app?.bundleIdentifier?.lowercased() ?? ""
+        bar.setProPresenterMode(id.hasPrefix(proPresenterBundlePrefix))
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
